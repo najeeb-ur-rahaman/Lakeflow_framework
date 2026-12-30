@@ -1,0 +1,33 @@
+bundle:
+  name: lakeflow_framework
+
+include:
+  - resources/*.yml
+
+variables:
+  schema:
+    description: Catalog and schema this environment uses
+  email:
+    description: Who is told when the job fails
+    default: snajeebr@outlook.com
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema: workspace.learn
+
+  prod:
+    mode: production
+    git:
+      branch: main
+    workspace:
+      root_path: /Workspace/Users/snajeebr@outlook.com/.bundle/learn_framework/prod
+    run_as:
+      user_name: snajeebr@outlook.com
+    permissions:
+      - user_name: snajeebr@outlook.com
+        level: CAN_MANAGE
+    variables:
+      schema: workspace.learn_prod

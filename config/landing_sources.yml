@@ -1,0 +1,30 @@
+defaults:
+  type: api
+  enabled: true
+  auth:
+    type: oauth
+    token_url: https://plant.test/login
+    id_secret: plant_id
+    key_secret: plant_secret
+
+sources:
+  - name: sites
+    type: sql
+    query: SELECT site FROM {schema}.dim_sites WHERE active
+
+  - name: devices
+    url: https://plant.test/sites/{site}/devices
+    records_at: data
+    for_each:
+      source: sites
+      params: {site: site}
+
+  - name: readings
+    url: https://plant.test/sites/{site}/devices/{device_id}/readings?from={date}&to={next_date}
+    records_at: data
+    load_by: date
+    start_date: 2026-12-21
+    max_concurrent: 5
+    for_each:
+      source: devices
+      params: {site: site, device_id: id}
