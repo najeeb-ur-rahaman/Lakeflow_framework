@@ -1,0 +1,28 @@
+
+trigger:
+  branches:
+    include:
+      - main
+
+# For GitHub repositories connected to Azure Pipelines.
+# Azure Repos Git uses branch policies instead.
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+
+  - script: |
+      pip install pyyaml pytest
+    displayName: Install dependencies
+
+  - script: |
+      pytest -v
+    displayName: Run metadata validation tests
