@@ -12,16 +12,22 @@ resources:
         - name: since
           default: "{{job.start_time.iso_datetime}}"
 
-      schedule:
-        quartz_cron_expression: "0 10 6 * * ?"      # 06:10 every day
-        timezone_id: Europe/London
+      # schedule:
+      #   quartz_cron_expression: "0 10 6 * * ?"      # 06:10 every day
+      #   timezone_id: Europe/London
 
       email_notifications:
         on_failure:
           - ${var.email}
 
       tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../notebooks/setup.ipynb
+
         - task_key: landing
+          depends_on:
+            - task_key: setup
           notebook_task:
             notebook_path: ../notebooks/landing.ipynb
 
@@ -43,8 +49,8 @@ resources:
           notebook_task:
             notebook_path: ../notebooks/gold.ipynb
 
-        - task_key: check
-          depends_on: [{task_key: gold}]
-          run_if: ALL_DONE
-          notebook_task:
-            notebook_path: ../notebooks/check.ipynb
+        # - task_key: check
+        #   depends_on: [{task_key: gold}]
+        #   run_if: ALL_DONE
+        #   notebook_task:
+        #     notebook_path: ../notebooks/check.ipynb

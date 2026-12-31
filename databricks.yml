@@ -16,7 +16,10 @@ targets:
     mode: development
     default: true
     variables:
-      schema: workspace.learn
+      schema: dev_catalog.learn
+    workspace:
+      host: https://dbc-f4909d17-a94f.cloud.databricks.com
+      profile: snajeebr@outlook.com
 
   prod:
     mode: production
