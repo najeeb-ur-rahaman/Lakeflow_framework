@@ -1,0 +1,53 @@
+tables:
+  - name: device_history
+    query: |
+      SELECT device_id, site,
+             CASE WHEN row_number() OVER (PARTITION BY device_id ORDER BY valid_from) = 1
+                  THEN DATE'1900-01-01' ELSE valid_from END AS valid_from,
+             coalesce(lead(valid_from) OVER (PARTITION BY device_id ORDER BY valid_from),
+                      DATE'9999-12-31') AS valid_to,
+             is_current
+      FROM {schema}.silver_devices
+      WHERE valid_to IS NULL OR valid_to > valid_from
+    tests:
+      one_current_row_per_device: >
+        SELECT device_id FROM {this} WHERE is_current
+        GROUP BY device_id HAVING count(*) > 1
+
+  - name: daily_site_temperature
+    query: |
+      SELECT d.site,
+             to_date(r.reading_time) AS day,
+             round(avg(r.temperature), 2) AS avg_temperature,
+             min(r.temperature) AS min_temperature,
+             max(r.temperature) AS max_temperature,
+             count(*) AS readings
+      FROM {schema}.silver_readings r
+      LEFT JOIN {schema}.gold_device_history d
+        ON r.device_id = d.device_id
+       AND to_date(r.reading_time) >= d.valid_from
+       AND to_date(r.reading_time) < d.valid_to
+      GROUP BY d.site, to_date(r.reading_time)
+    tests:
+      every_reading_has_a_site: SELECT * FROM {this} WHERE site IS NULL
+      no_readings_lost_or_doubled: >
+        SELECT 1 WHERE (SELECT sum(readings) FROM {this})
+                    <> (SELECT count(*) FROM {schema}.silver_readings)
+
+  - name: device_health
+    query: |
+      SELECT d.device_id,
+             max_by(d.site, d.valid_from) AS site,
+             max(d.is_current) AS active,
+             max(r.last_reading) AS last_reading,
+             coalesce(max(q.rejected), 0) AS rejected_readings
+      FROM {schema}.gold_device_history d
+      LEFT JOIN (SELECT device_id, max(reading_time) AS last_reading
+                 FROM {schema}.silver_readings GROUP BY device_id) r
+        ON d.device_id = r.device_id
+      LEFT JOIN (SELECT get_json_object(original_row, '$.param_device_id') AS device_id,
+                        count(*) AS rejected
+                 FROM {schema}.silver_quarantine
+                 WHERE table_name = 'readings' GROUP BY 1) q
+        ON d.device_id = q.device_id
+      GROUP BY d.device_id

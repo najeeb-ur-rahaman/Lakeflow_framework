@@ -1,0 +1,29 @@
+tables:
+  - name: sites
+    source: bronze_sites
+    load: history
+    full_snapshot: true
+    columns:
+      site: {from: site, type: string}
+    keys: [site]
+
+  - name: devices
+    source: bronze_devices
+    load: history
+    full_snapshot: true
+    columns:
+      site: {from: param_site, type: string}
+      device_id: {from: id, type: string}
+    keys: [device_id]
+
+  - name: readings
+    source: bronze_readings
+    columns:
+      site: {from: param_site, type: string}
+      device_id: {from: param_device_id, type: string}
+      reading_time: {from: time, type: timestamp}
+      temperature: {from: value, type: double}
+    keys: [device_id, reading_time]
+    rules:
+      has_temperature: temperature IS NOT NULL
+      sensible_temperature: temperature BETWEEN -50 AND 100
